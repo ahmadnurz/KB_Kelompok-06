@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { predictOverheat, normalize } from './mlp.ts';
+
+test('normalize maps values within bounds correctly', () => {
+  assert.equal(normalize(30, 30, 105), 0);
+  assert.equal(normalize(105, 30, 105), 1);
+  assert.equal(normalize(20, 30, 105), 0); // clamp min
+  assert.equal(normalize(120, 30, 105), 1); // clamp max
+  const mid = normalize(67.5, 30, 105);
+  assert.ok(Math.abs(mid - 0.5) < 0.01);
+});
+
+test('predictOverheat classifies normal temperatures correctly', () => {
+  const result = predictOverheat({
+    cpuTemperature: 58,
+    gpuTemperature: 55,
+    cpuUsage: 25,
+    gpuUsage: 15,
+    ramUsage: 45,
+  });
+
+  assert.equal(result.status, 'NORMAL');
+  assert.ok(result.probabilities.normal > 0.5);
+  assert.equal(result.predictedThrottlingMinutes, null);
+});
+
+test('predictOverheat classifies overheating critical conditions', () => {
+  const result = predictOverheat({
+    cpuTemperature: 89,
+    gpuTemperature: 84,
+    cpuUsage: 94,
+    gpuUsage: 88,
+    ramUsage: 71,
+  });
+
+  assert.equal(result.status, 'OVERHEATING');
+  assert.ok(result.probabilities.overheating > 0.5);
+  assert.equal(result.predictedThrottlingMinutes, 3);
+  assert.ok(result.recommendations.length >= 3);
+  assert.equal(result.modelVersion, 'MLP-Thermal-v2.1');
+});
+
+test('predictOverheat classifies warning state near 75-80C threshold', () => {
+  const result = predictOverheat({
+    cpuTemperature: 78,
+    gpuTemperature: 74,
+    cpuUsage: 70,
+    gpuUsage: 65,
+    ramUsage: 60,
+  });
+
+  assert.equal(result.status, 'WASPADA');
+  assert.ok(result.probabilities.waspada > 0.4);
+});
