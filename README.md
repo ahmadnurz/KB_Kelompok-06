@@ -1,0 +1,1 @@
+SUHUIN Agent adalah aplikasi desktop Windows yang memantau suhu CPU dan GPU serta penggunaan CPU, GPU, dan RAM. Data sensor dianalisis untuk mengklasifikasikan kondisi laptop menjadi NORMAL, WASPADA, atau OVERHEATING. Aplikasi juga menampilkan rekomendasi tindakan dan menyimpan data pemantauan secara lokal.
